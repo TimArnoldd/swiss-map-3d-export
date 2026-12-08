@@ -41,6 +41,8 @@ const exporting = ref(false)
 const builtKey = ref('')
 /** Small screens show one of the two at a time. */
 const pane = ref<'map' | 'model'>('map')
+/** Larger screens show both, unless the preview is collapsed. */
+const collapsed = ref(false)
 
 const area = computed(() => (shape.value ? shapeArea(shape.value) : null))
 const frame = computed(() => {
@@ -167,6 +169,7 @@ async function generate() {
   if (!validPrint()) return void (error.value = 'Please check print size, height scale and base.')
   const key = dataKey.value
   error.value = ''
+  collapsed.value = false
   tool.value = null
   progress.value = { label: 'Starting', value: 0 }
   try {
@@ -184,6 +187,8 @@ async function generate() {
 
 async function save(format: ExportFormat) {
   error.value = ''
+  collapsed.value = false
+  pane.value = 'model'
   exporting.value = true
   try {
     const blob = await call('export', format)
@@ -207,7 +212,7 @@ const blocked = computed(() => !!progress.value || exporting.value || outdated.v
 </script>
 
 <template>
-  <div class="app" :class="[{ split: mesh }, `show-${pane}`]">
+  <div class="app" :class="[{ split: mesh, collapsed }, `show-${pane}`]">
     <aside>
       <h1>Swiss 3D Map Export</h1>
 
@@ -346,5 +351,6 @@ const blocked = computed(() => !!progress.value || exporting.value || outdated.v
       </p>
       <p v-if="outdated && !progress" class="stale">Settings changed. Update the model to see them.</p>
     </div>
+    <button v-if="mesh" type="button" class="toggle" @click="collapsed = !collapsed">{{ collapsed ? 'Show 3D model' : 'Hide' }}</button>
   </div>
 </template>
