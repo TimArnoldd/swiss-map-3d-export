@@ -24,7 +24,7 @@ Currently 3d.share.vodka: Caddy on a server in Switzerland serves the mounted `d
 ## Structure
 
 - `src/App.vue`: settings and the generate/export flow
-- `src/components/`: `MapView` (area selection), `ModelPreview` (three.js), `LegalDialog` (terms, privacy, credits)
+- `src/components/`: `MapView` (area selection), `ModelPreview` (three.js), `LegalDialog` (terms, privacy, credits), `AboutDialog`
 - `src/lib/dem.ts`, `demWorker.ts`: terrain of the 3D map view, not used by exports
 - `src/lib/credits.ts`: credit users have to add to their model
 - `licenses.ts`: Vite plugin that writes `licenses.txt`, only in builds

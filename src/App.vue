@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import AboutDialog from './components/AboutDialog.vue'
 import LegalDialog from './components/LegalDialog.vue'
 import MapView from './components/MapView.vue'
 import ModelPreview from './components/ModelPreview.vue'
@@ -211,6 +212,7 @@ function setColor(i: number, value: string) {
   palette.value[i].color = value
   custom.value = palette.value.map((p) => p.color)
 }
+const about = useTemplateRef('about')
 const legal = useTemplateRef('legal')
 const accepted = ref(false)
 const exported = ref(false)
@@ -363,12 +365,14 @@ const blocked = computed(() => !!progress.value || exporting.value || outdated.v
         </div>
         <p v-if="exporting" class="hint">Writing file…</p>
         <nav>
+          <!-- <button type="button" class="link" @click="about!.open()">About</button> -->
           <button type="button" class="link" @click="legal!.open('terms')">Terms</button>
           <button type="button" class="link" @click="legal!.open('privacy')">Privacy</button>
           <button type="button" class="link" @click="legal!.open('credits')">Credits</button>
         </nav>
       </footer>
     </aside>
+    <AboutDialog ref="about" />
     <LegalDialog ref="legal" />
 
     <div v-if="mesh" class="segments switch">

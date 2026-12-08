@@ -72,15 +72,4 @@ defineExpose({ open })
   </dialog>
 </template>
 
-<style scoped>
-dialog { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 10px; color: inherit; overflow-y: auto; overscroll-behavior: contain; }
-dialog::backdrop { background: #0007; }
-.content { display: grid; gap: 9px; padding: 0 22px 22px; overflow-wrap: anywhere; }
-form { position: sticky; top: 0; padding: 12px 0; background: #fff; text-align: right; }
-h2 { margin-top: 18px; font-size: 18px; scroll-margin-top: 60px; }
-h3 { margin: 6px 0 0; font-size: 14px; }
-dl { display: grid; gap: 3px; margin: 0; }
-dt { font-weight: 600; }
-dd { margin: 0 0 8px; }
-:deep(a) { color: inherit; }
-</style>
+<style scoped src="./dialog.css"></style>
