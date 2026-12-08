@@ -47,6 +47,42 @@ const pane = ref<'map' | 'model'>('map')
 /** Larger screens show both, unless the preview is collapsed. */
 const collapsed = ref(false)
 
+const SIDE = { min: 300, max: 600, initial: 340 }
+/** Sidebar width in px, null for the default. */
+const side = ref<number | null>(null)
+/** Share of the map in percent, the rest is for the model. */
+const share = ref(50)
+const columns = computed(() => ({
+  '--side': side.value === null ? undefined : `${side.value}px`,
+  '--map': `${share.value}fr`,
+  '--model': `${100 - share.value}fr`,
+}))
+const mapView = useTemplateRef('mapView')
+const modelPane = useTemplateRef('modelPane')
+
+type Divider = 'side' | 'share'
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
+function moveDivider(which: Divider, x: number, y: number) {
+  if (which === 'side') return void (side.value = Math.round(clamp(x, SIDE.min, Math.min(SIDE.max, innerWidth / 2))))
+  const map = (mapView.value!.$el as HTMLElement).getBoundingClientRect()
+  const model = modelPane.value!.getBoundingClientRect()
+  const stacked = model.top > map.top
+  const percent = stacked ? (y - map.top) / (model.bottom - map.top) : (x - map.left) / (model.right - map.left)
+  const min = stacked ? 0.2 : Math.min(0.5, 240 / (model.right - map.left))
+  share.value = +(clamp(percent, min, 1 - min) * 100).toFixed(2)
+}
+function dragDivider(which: Divider, e: PointerEvent) {
+  if ((e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) moveDivider(which, e.clientX, e.clientY)
+}
+function stepDivider(which: Divider, e: KeyboardEvent) {
+  const step = { ArrowLeft: -20, ArrowUp: -20, ArrowRight: 20, ArrowDown: 20 }[e.key]
+  if (!step) return
+  e.preventDefault()
+  const pane = which === 'side' ? mapView.value!.$el as HTMLElement : modelPane.value!
+  const { left, top } = pane.getBoundingClientRect()
+  moveDivider(which, left + step, top + step)
+}
+
 const area = computed(() => (shape.value ? shapeArea(shape.value) : null))
 const frame = computed(() => {
   const f = area.value && computeFrame(area.value)
@@ -231,7 +267,7 @@ const blocked = computed(() => !!progress.value || exporting.value || outdated.v
 </script>
 
 <template>
-  <div class="app" :class="[{ split: mesh, collapsed }, `show-${pane}`]">
+  <div class="app" :class="[{ split: mesh, collapsed }, `show-${pane}`]" :style="columns">
     <aside>
       <h1>Swiss 3D Map Export</h1>
 
@@ -380,8 +416,8 @@ const blocked = computed(() => !!progress.value || exporting.value || outdated.v
       <button type="button" :class="{ on: pane === 'map' }" @click="pane = 'map'">Map</button>
       <button type="button" :class="{ on: pane === 'model' }" @click="pane = 'model'">3D model</button>
     </div>
-    <MapView v-model:shape="shape" v-model:tool="tool" class="pane selection" />
-    <div v-if="mesh" class="pane model">
+    <MapView ref="mapView" v-model:shape="shape" v-model:tool="tool" class="pane selection" />
+    <div v-if="mesh" ref="modelPane" class="pane model">
       <ModelPreview :mesh="mesh" :bitmap="bitmap" :base-color="baseColor" :crisp="mode === 'reduced'" />
       <p v-if="info" class="info">
         {{ info.widthMm.toFixed(0) }} × {{ info.depthMm.toFixed(0) }} × {{ info.heightMm.toFixed(1) }} mm ·
@@ -391,5 +427,17 @@ const blocked = computed(() => !!progress.value || exporting.value || outdated.v
       <p v-if="outdated && !progress" class="stale">Settings changed. Update the model to see them.</p>
     </div>
     <button v-if="mesh" type="button" class="toggle" @click="collapsed = !collapsed">{{ collapsed ? 'Show 3D model' : 'Hide' }}</button>
+    <div
+      class="divider" role="separator" tabindex="0" aria-label="Resize settings" title="Drag to resize, double-click to reset"
+      :aria-valuenow="side ?? SIDE.initial" :aria-valuemin="SIDE.min" :aria-valuemax="SIDE.max"
+      @mousedown.prevent @pointerdown.left="($event.currentTarget as HTMLElement).setPointerCapture($event.pointerId)"
+      @pointermove="dragDivider('side', $event)" @keydown="stepDivider('side', $event)" @dblclick="side = null"
+    ></div>
+    <div
+      v-if="mesh && !collapsed" class="divider between" role="separator" tabindex="0" aria-label="Resize map and 3D model" title="Drag to resize, double-click to reset"
+      :aria-valuenow="Math.round(share)"
+      @mousedown.prevent @pointerdown.left="($event.currentTarget as HTMLElement).setPointerCapture($event.pointerId)"
+      @pointermove="dragDivider('share', $event)" @keydown="stepDivider('share', $event)" @dblclick="share = 50"
+    ></div>
   </div>
 </template>
