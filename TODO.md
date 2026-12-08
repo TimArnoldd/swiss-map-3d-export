@@ -33,6 +33,12 @@ Approach: no copyright text on the 3D model. The app credits its sources, and us
 - [x] **Replace Mapterhorn with swisstopo data** in the 3D map view: swissALTIRegio is converted to map tiles in the browser.
 - [ ] **Test the multicolor 3MF** in Bambu Studio, OrcaSlicer and PrusaSlicer.
 
+## Features
+
+- [ ] **Translation:** de-CH, fr-CH, it-CH and en-US. Defaults to the language set in the browser.
+- [ ] **About page:** contents TBD
+- [ ] **Easter egg** somewhere in the sky view: "proof that earth is flat", details TBD
+
 ## Sources
 
 - [swisstopo terms for free geodata](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices): use, processing, redistribution and commercial use allowed, source credit mandatory
