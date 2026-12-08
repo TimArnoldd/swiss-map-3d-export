@@ -5,6 +5,7 @@ import { GeoJSONSource, Map as MapLibre, Marker, NavigationControl, ScaleControl
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { clipRequest } from '../lib/clip'
+import { BASE_MAP_CREDIT, PHOTO_CREDIT } from '../lib/credits'
 import { demSource } from '../lib/dem'
 import { toLv95, toWgs84 } from '../lib/geodesy'
 import { REGIO_CREDIT } from '../lib/regio'
@@ -309,7 +310,7 @@ onMounted(() => {
     dragRotate: { around: 'pointer' },
     rotateSpeed: 0.4,
     pitchSpeed: -0.4,
-    attributionControl: { compact: false },
+    attributionControl: { compact: false, customAttribution: [`Aerial photo © ${PHOTO_CREDIT}`, BASE_MAP_CREDIT] },
   })
   map.addControl(new NavigationControl({ visualizePitch: true }), 'top-left')
   map.addControl(new ScaleControl())

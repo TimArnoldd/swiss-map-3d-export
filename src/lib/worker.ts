@@ -20,6 +20,7 @@ interface Model {
   ring: XY[]
   grid: Grid
   heights: Float32Array
+  regio: boolean
   dist: Float32Array | null
   parts: Part[]
   image: ColorRaster | null
@@ -77,7 +78,7 @@ async function generate(p: DataParams, progress: Progress) {
   const { nx, ny, dx, dy } = grid
   const key = JSON.stringify([p.area, p.cell])
 
-  const terrain = await cached('terrain', key, () => loadTerrain(grid, progress, signal))
+  const { terrain, regio } = await cached('terrain', key, () => loadTerrain(grid, progress, signal))
   // Telling trees apart from buildings needs the building shapes even when they are switched off.
   const { imagery } = p
   const buildings = p.buildings || p.vegetation
@@ -123,7 +124,7 @@ async function generate(p: DataParams, progress: Progress) {
   }
   for (const part of parts) for (const z of part.top) if (z > peak) peak = z
   if (!isFinite(floor)) throw new Error('The selected area is too small for this height detail')
-  model = { ring: p.area.ring, grid, heights, dist, parts, image, width: frame.width, depth: frame.height, floor, peak }
+  model = { ring: p.area.ring, grid, heights, regio, dist, parts, image, width: frame.width, depth: frame.height, floor, peak }
 }
 
 const mmPerMetre = () => shape.sizeMm / Math.max(model.width, model.depth)
@@ -202,6 +203,7 @@ const api = {
         triangles: (solid.index.length / 3) * Math.max(1, (grid.nx * grid.ny) / PREVIEW_CELLS),
         minHeight: floor,
         maxHeight: peak,
+        regio: model.regio,
       },
     }
   },

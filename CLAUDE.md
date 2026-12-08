@@ -17,11 +17,17 @@ Browser app: select an area of Switzerland, get a printable 3D model (3MF multic
 
 There are no automated tests. Check changes in a real browser against live data.
 
+## Hosting
+
+Currently 3d.share.vodka: Caddy on a server in Switzerland serves the mounted `dist/` folder, without access logs. If any of this changes, update the privacy note in `LegalDialog.vue`.
+
 ## Structure
 
 - `src/App.vue`: settings and the generate/export flow
-- `src/components/`: `MapView` (area selection), `ModelPreview` (three.js)
+- `src/components/`: `MapView` (area selection), `ModelPreview` (three.js), `LegalDialog` (terms, privacy, credits)
 - `src/lib/dem.ts`, `demWorker.ts`: terrain of the 3D map view, not used by exports
+- `src/lib/credits.ts`: credit users have to add to their model
+- `licenses.ts`: Vite plugin that writes `licenses.txt`, only in builds
 - `src/lib/worker.ts`: pipeline, runs in a web worker and is called through `client.ts`
   1. `frame.ts`: model-aligned grid and outline clipping
   2. `heights.ts`, `objects.ts`, `imagery.ts`: terrain and vegetation, buildings and bridges, colors
@@ -33,6 +39,7 @@ There are no automated tests. Check changes in a real browser against live data.
 
 - Everything is in LV95 (EPSG:2056) metres until `mesh.ts` converts to millimetres.
 - swisstopo's 3D tiles already contain LN02 heights. Applying a geoid correction puts buildings about 50 m too low.
+- Exports use `swissimage-product`, which is white further abroad. The map view's `swissimage` shows third-party SPOT 5 images there, so don't use it for exports.
 - Terrain is measured every 0.5 m; only aerial photos have 10 cm.
 - Buildings come in two versions: 3.0 has closed solids with eaves, 2.0 (e.g. Zermatt) only roofs and walls without undersides.
 - The bridge tiles also contain cable cars; only those have `BufferRadius` set.

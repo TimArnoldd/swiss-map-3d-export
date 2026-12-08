@@ -67,6 +67,8 @@ export interface ModelInfo {
   triangles: number
   minHeight: number
   maxHeight: number
+  /** Contains swissALTIRegio terrain, which needs a longer credit. */
+  regio: boolean
 }
 
 export type ExportFormat = '3mf' | 'stl' | 'glb'

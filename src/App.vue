@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import LegalDialog from './components/LegalDialog.vue'
 import MapView from './components/MapView.vue'
 import ModelPreview from './components/ModelPreview.vue'
 import { call, cancel, Cancelled } from './lib/client'
+import { modelCredit } from './lib/credits'
 import { computeFrame, finestPixel, safeCell, safePixel } from './lib/frame'
 import { ringSquareMetres, shapeArea, type Shape, type Tool } from './lib/shape'
 import type { ColorMode, DataParams, ExportFormat, Imagery, ModelInfo, PaletteEntry, PreviewMesh, ShapeParams, StyleParams } from './lib/types'
@@ -196,6 +198,7 @@ async function save(format: ExportFormat) {
     a.href = URL.createObjectURL(blob)
     a.download = `swiss-map.${format}`
     a.click()
+    exported.value = true
     setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
   } catch (e) {
     error.value = (e as Error).message
@@ -208,7 +211,21 @@ function setColor(i: number, value: string) {
   palette.value[i].color = value
   custom.value = palette.value.map((p) => p.color)
 }
-const blocked = computed(() => !!progress.value || exporting.value || outdated.value)
+const legal = useTemplateRef('legal')
+const accepted = ref(false)
+const exported = ref(false)
+const copied = ref(false)
+const credit = computed(() => modelCredit(!!info.value?.regio))
+watch(credit, () => (copied.value = false))
+async function copyCredit() {
+  try {
+    await navigator.clipboard.writeText(credit.value)
+    copied.value = true
+  } catch {
+    error.value = 'Copying failed. The credits are also listed at the bottom under "Credits".'
+  }
+}
+const blocked = computed(() => !!progress.value || exporting.value || outdated.value || !accepted.value)
 </script>
 
 <template>
@@ -329,14 +346,30 @@ const blocked = computed(() => !!progress.value || exporting.value || outdated.v
         <button v-else-if="!mesh || outdated" type="button" class="primary" :disabled="!dataParams || exporting" @click="generate">
           {{ !dataParams ? 'Select an area first' : mesh ? 'Update 3D model' : 'Create 3D model' }}
         </button>
+        <template v-if="mesh && !progress && !outdated">
+          <div class="source">
+            <span :title="credit">Credit: {{ credit }}</span>
+            <button type="button" class="link" @click="copyCredit">{{ copied ? 'Copied' : 'Copy' }}</button>
+          </div>
+          <label v-if="!exported" class="check consent">
+            <input v-model="accepted" type="checkbox" />
+            <span>I will credit the data sources myself when I publish, share or sell this model or prints of it, and I accept the <button type="button" class="link" @click="legal!.open('terms')">terms of use</button>.</span>
+          </label>
+        </template>
         <div v-if="mesh && !progress" class="downloads">
           <button v-if="mode === 'reduced'" type="button" :class="{ primary: !outdated }" :disabled="blocked" @click="save('3mf')">3MF<small>multicolor print</small></button>
           <button type="button" :class="{ primary: !outdated && mode === 'none' }" :disabled="blocked" @click="save('stl')">STL<small>no color</small></button>
           <button v-if="mode !== 'none'" type="button" :class="{ primary: !outdated && mode === 'full' }" :disabled="blocked" @click="save('glb')">GLB<small>textured model</small></button>
         </div>
         <p v-if="exporting" class="hint">Writing file…</p>
+        <nav>
+          <button type="button" class="link" @click="legal!.open('terms')">Terms</button>
+          <button type="button" class="link" @click="legal!.open('privacy')">Privacy</button>
+          <button type="button" class="link" @click="legal!.open('credits')">Credits</button>
+        </nav>
       </footer>
     </aside>
+    <LegalDialog ref="legal" />
 
     <div v-if="mesh" class="segments switch">
       <button type="button" :class="{ on: pane === 'map' }" @click="pane = 'map'">Map</button>

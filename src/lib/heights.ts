@@ -152,8 +152,9 @@ export async function loadTerrain(grid: Grid, progress: Progress, signal: AbortS
   const out = usesFineTerrain(Math.min(grid.dx, grid.dy))
     ? await loadTiles('ch.swisstopo.swissalti3d', [0.5, 2], 'Terrain', grid, progress, signal)
     : new Float32Array(grid.nx * grid.ny).fill(NaN)
-  if (out.some((v) => v !== v)) await fillFromRegio(grid, out, progress, signal)
-  return out
+  const regio = out.some((v) => v !== v)
+  if (regio) await fillFromRegio(grid, out, progress, signal)
+  return { terrain: out, regio }
 }
 
 export const loadSurface = (grid: Grid, progress: Progress, signal: AbortSignal) =>

@@ -9,7 +9,8 @@ const WMTS_RESOLUTIONS = [
   2.5, 2, 1.5, 1, 0.5, 0.25, 0.1,
 ]
 const SOURCES = {
-  photo: { layer: 'ch.swisstopo.swissimage', ext: 'jpeg', maxZoom: 28, label: 'Aerial photo' },
+  // Unlike `swissimage` this has no third-party satellite images abroad.
+  photo: { layer: 'ch.swisstopo.swissimage-product', ext: 'jpeg', maxZoom: 28, label: 'Aerial photo' },
   map: { layer: 'ch.swisstopo.swisstlm3d-karte-farbe', ext: 'png', maxZoom: 27, label: 'Map image' },
 }
 const wmtsUrl = (layer: string, ext: string) =>

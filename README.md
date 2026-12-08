@@ -23,6 +23,10 @@ npm run dev      # development
 npm run build    # static site in dist/, can be hosted anywhere
 ```
 
+## Hosting
+
+Currently at [3d.share.vodka](https://3d.share.vodka), on a server in Switzerland. A Caddy reverse proxy has the `dist/` folder mounted as a volume and serves it as static files.
+
 ## Data
 
 | Data | Source | Resolution |
@@ -34,4 +38,12 @@ npm run build    # static site in dist/, can be hosted anywhere
 | 3D map view (not in exports) | swissALTIRegio | 10 m |
 | Colors | SWISSIMAGE or swissTLM3D map | 0.1 m / 0.25 m |
 
-Data © swisstopo.
+## Credits
+
+Data © swisstopo. When you publish, share or sell a model or prints of it, add the credit the app shows next to the download.
+
+- swissALTIRegio: Bundesamt für Landestopografie swisstopo; Tarquini S., I. Isola, M. Favalli, A. Battistini, G. Dotta (2023). TINITALY, a digital elevation model of Italy with a 10 meters cell size (Version 1.1). Istituto Nazionale di Geofisica e Vulcanologia (INGV). https://doi.org/10.13127/tinitaly/1.1; DGM Österreich, geoland.at; DGM1, Bayerische Vermessungsverwaltung – www.geodaten.bayern.de; DGM1, Baden-Württemberg: LGL, www.lgl-bw.de, dl-de/by-2-0; RGEAlti, Institut National de l’information géographique et forestière, données originales téléchargées sur https://geoservices.ign.fr/rgealti#telechargement5m, mise à jour du juillet 2023
+- Aerial photos in the map view (not in exports), which shows SPOT 5 satellite images outside Switzerland: © CNES, Spot Image, swisstopo, NPOC
+- Base map outside Switzerland (map view only, not in exports): © [OpenMapTiles](https://openmaptiles.org/) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+
+Not affiliated with or endorsed by swisstopo. The code is under the [MIT license](LICENSE); `npm run build` writes the licenses of all libraries to `dist/licenses.txt`.
