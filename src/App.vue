@@ -19,13 +19,13 @@ const AUTO_STEP_MM = 0.2
 /** Objects vanish on coarser grids and would need huge downloads. */
 const OBJECTS_MAX_CELL = 5
 
-const tool = ref<Tool | null>('rect')
+const tool = ref<Tool | null>(null)
 const shape = shallowRef<Shape | null>(null)
 
 const detail = reactive({ height: 0, color: 0 })
-const layers = reactive({ buildings: true, bridges: true, vegetation: false, openBridges: false, overhangs: false, cableCars: false })
+const layers = reactive({ buildings: true, bridges: true, vegetation: true, openBridges: true, overhangs: true, cableCars: false })
 const print = reactive<ShapeParams>({ sizeMm: 180, exaggeration: 1, baseMm: 3 })
-const mode = ref<ColorMode>('reduced')
+const mode = ref<ColorMode>('full')
 const imagery = ref<Imagery>('photo')
 const color = reactive({ count: 6, contrast: 0.6, brightness: 1.15, saturation: 1.3, smooth: 2, rematch: false, base: 0 })
 const custom = ref<string[] | null>(null)
@@ -227,6 +227,7 @@ const blocked = computed(() => !!progress.value || exporting.value || outdated.v
         <p v-else-if="shape" class="hint">
           {{ shape.kind === 'rect' ? 'Drag ✥ to move, ↻ to rotate, the corners to resize.' : shape.kind === 'circle' ? 'Drag ✥ to move, the dot to resize.' : shape.freehand ? 'Drag ✥ to move, the outline to reshape.' : 'Drag ✥ to move, the dots to reshape.' }}
         </p>
+        <p v-else class="hint">Choose a shape, then draw it on the map.</p>
         <div v-if="rect" class="row three">
           <label>Width m<input type="number" min="5" step="10" :value="Math.round(rect.w)" @change="setRect('w', $event)" /></label>
           <label>Height m<input type="number" min="5" step="10" :value="Math.round(rect.h)" @change="setRect('h', $event)" /></label>
