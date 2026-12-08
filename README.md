@@ -14,6 +14,7 @@ Everything runs in the browser; all data comes live from swisstopo, no API key n
 - Aerial photo or topographic map as color source
 - Live 3D preview
 - Export as 3MF, STL or GLB
+- In German, French, Italian and English
 
 ## Usage
 

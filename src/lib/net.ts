@@ -1,4 +1,6 @@
-export type Progress = (label: string, done: number, total: number) => void
+import type { ProgressLabel } from '../locales/en'
+
+export type Progress = (label: ProgressLabel, done: number, total: number) => void
 
 export async function fetchOk(url: string, signal: AbortSignal): Promise<Response> {
   for (let attempt = 0; ; attempt++) {

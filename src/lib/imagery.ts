@@ -1,3 +1,4 @@
+import type { ErrorCode } from '../locales/en'
 import { finestPixel, frameBounds, type Frame } from './frame'
 import { fetchOk, pool, rateLimit, type Progress } from './net'
 import type { Imagery } from './types'
@@ -10,8 +11,8 @@ const WMTS_RESOLUTIONS = [
 ]
 const SOURCES = {
   // Unlike `swissimage` this has no third-party satellite images abroad.
-  photo: { layer: 'ch.swisstopo.swissimage-product', ext: 'jpeg', maxZoom: 28, label: 'Aerial photo' },
-  map: { layer: 'ch.swisstopo.swisstlm3d-karte-farbe', ext: 'png', maxZoom: 27, label: 'Map image' },
+  photo: { layer: 'ch.swisstopo.swissimage-product', ext: 'jpeg', maxZoom: 28 },
+  map: { layer: 'ch.swisstopo.swisstlm3d-karte-farbe', ext: 'png', maxZoom: 27 },
 }
 const wmtsUrl = (layer: string, ext: string) =>
   `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/2056/{z}/{x}/{y}.${ext}`
@@ -32,7 +33,7 @@ function rasterSize(f: Frame, pixel: number): [number, number] {
 
 /** Image aligned with the model frame, first row = top edge. */
 export async function loadImagery(kind: Imagery, f: Frame, pixel: number, progress: Progress, signal: AbortSignal): Promise<ColorRaster> {
-  const { layer, ext, maxZoom, label } = SOURCES[kind]
+  const { layer, ext, maxZoom } = SOURCES[kind]
   const [w, h] = rasterSize(f, pixel)
   const px = f.width / w
   const py = f.height / h
@@ -58,7 +59,7 @@ export async function loadImagery(kind: Imagery, f: Frame, pixel: number, progre
   const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!
   ctx.imageSmoothingQuality = 'high'
   let missing = 0
-  progress(label, 0, tiles.length)
+  progress(kind, 0, tiles.length)
   await pool(
     tiles,
     16,
@@ -85,9 +86,9 @@ export async function loadImagery(kind: Imagery, f: Frame, pixel: number, progre
       ctx.globalCompositeOperation = 'source-over'
       bmp.close()
     },
-    (d) => progress(label, d, tiles.length),
+    (d) => progress(kind, d, tiles.length),
   )
-  if (missing === tiles.length) throw new Error('No imagery available for this area')
+  if (missing === tiles.length) throw new Error('noImagery' satisfies ErrorCode)
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.globalCompositeOperation = 'destination-over'
   ctx.fillStyle = '#ddd'

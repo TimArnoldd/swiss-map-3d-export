@@ -1,3 +1,4 @@
+import type { ErrorCode } from '../locales/en'
 import { applyStyle, type Styled } from './color'
 import { to3mf, toGlb, toStl, triangleLabels } from './exporters'
 import { computeFrame, makeGrid, outlineDistance, type Grid } from './frame'
@@ -90,12 +91,12 @@ async function generate(p: DataParams, progress: Progress) {
     ? await cached('image', `${key} ${p.pixel} ${imagery}`, () => loadImagery(imagery, grid.frame, p.pixel, progress, signal))
     : null
   signal.throwIfAborted()
-  progress('Building model', 1, 1)
+  progress('building', 1, 1)
 
   const heights = terrain.slice()
   let lowest = Infinity
   for (const v of heights) if (v < lowest) lowest = v
-  if (!isFinite(lowest)) throw new Error('No height data here. Please select an area inside Switzerland.')
+  if (!isFinite(lowest)) throw new Error('noHeights' satisfies ErrorCode)
   for (let i = 0; i < heights.length; i++) if (heights[i] !== heights[i]) heights[i] = lowest
 
   if (surface) {
@@ -123,7 +124,7 @@ async function generate(p: DataParams, progress: Progress) {
     if (heights[i] > peak) peak = heights[i]
   }
   for (const part of parts) for (const z of part.top) if (z > peak) peak = z
-  if (!isFinite(floor)) throw new Error('The selected area is too small for this height detail')
+  if (!isFinite(floor)) throw new Error('tooSmall' satisfies ErrorCode)
   model = { ring: p.area.ring, grid, heights, regio, dist, parts, image, width: frame.width, depth: frame.height, floor, peak }
 }
 
@@ -209,9 +210,9 @@ const api = {
   },
 
   async export(format: ExportFormat, progress: Progress): Promise<Blob> {
-    progress('Writing file', 1, 1)
+    progress('writing', 1, 1)
     if (format === '3mf') {
-      if (!style?.labels) throw new Error('Multicolor export needs reduced colors')
+      if (!style?.labels) throw new Error('needsReduced' satisfies ErrorCode)
       // Paint is stored per triangle, so the mesh has to be about as fine as the colour pixels.
       const { width, height } = model.grid.frame
       const solid = build(Math.max(PAINT_CELLS, model.grid.nx * model.grid.ny), Math.max(width / style.w, PAINT_STEP_MM / mmPerMetre()))
@@ -243,7 +244,7 @@ self.onmessage = async ({ data }: MessageEvent) => {
     const cancelled = method === 'generate' && abort.signal.aborted
     // Stops downloads that are still running after one of them failed.
     if (method === 'generate') abort.abort()
-    const error = e instanceof RangeError ? 'Not enough memory for this detail. Choose coarser detail or a smaller area.' : e?.message || String(e)
+    const error = e instanceof RangeError ? 'memory' satisfies ErrorCode : e?.message || String(e)
     self.postMessage({ id, error, cancelled })
   }
 }

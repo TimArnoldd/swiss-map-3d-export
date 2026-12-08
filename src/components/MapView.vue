@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Feature, Geometry } from 'geojson'
-import { GeoJSONSource, Map as MapLibre, Marker, NavigationControl, ScaleControl, setWorkerUrl, type MapMouseEvent } from 'maplibre-gl'
+import { AttributionControl, GeoJSONSource, Map as MapLibre, Marker, NavigationControl, ScaleControl, setWorkerUrl, type IControl, type MapMouseEvent } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { clipRequest } from '../lib/clip'
 import { BASE_MAP_CREDIT, PHOTO_CREDIT } from '../lib/credits'
 import { demSource } from '../lib/dem'
 import { toLv95, toWgs84 } from '../lib/geodesy'
+import { t } from '../lib/i18n'
 import { REGIO_CREDIT } from '../lib/regio'
 import { ringSquareMetres, shapeCenter, shapeRing, simplifyLine, type Shape, type Tool } from '../lib/shape'
 import { drawStars } from '../lib/stars'
@@ -84,9 +85,10 @@ interface Handle {
 
 /** Drag functions work on `s`, the shape as it was when dragging started. */
 function handles(s: Shape): Handle[] {
+  const text = t.value.map
   const center = shapeCenter(s)
   const list: Handle[] = [{
-    look: 'move', title: 'Move', at: center,
+    look: 'move', title: text.move, at: center,
     drag: ([x, y]) => {
       const dx = x - center[0]
       const dy = y - center[1]
@@ -96,7 +98,7 @@ function handles(s: Shape): Handle[] {
     },
   }]
   if (s.kind === 'circle')
-    list.push({ look: 'corner', title: 'Resize', at: [s.cx + s.r, s.cy], drag: ([x, y]) => ({ ...s, r: Math.max(3, Math.hypot(x - s.cx, y - s.cy)) }) })
+    list.push({ look: 'corner', title: text.resize, at: [s.cx + s.r, s.cy], drag: ([x, y]) => ({ ...s, r: Math.max(3, Math.hypot(x - s.cx, y - s.cy)) }) })
   if (s.kind === 'rect') {
     const cos = Math.cos(s.angle)
     const sin = Math.sin(s.angle)
@@ -104,7 +106,7 @@ function handles(s: Shape): Handle[] {
     ring.forEach((corner, i) => {
       const fixed = ring[(i + 2) % 4]
       list.push({
-        look: 'corner', title: 'Resize', at: corner,
+        look: 'corner', title: text.resize, at: corner,
         drag: ([x, y]) => {
           const dx = x - fixed[0]
           const dy = y - fixed[1]
@@ -117,7 +119,7 @@ function handles(s: Shape): Handle[] {
     })
     const d = s.h / 2 + KNOB_PX * metresPerPixel()
     list.push({
-      look: 'rotate', title: 'Rotate', at: [s.cx - sin * d, s.cy + cos * d],
+      look: 'rotate', title: text.rotate, at: [s.cx - sin * d, s.cy + cos * d],
       drag: ([x, y]) => ({ ...s, angle: Math.atan2(y - s.cy, x - s.cx) - Math.PI / 2 }),
     })
   }
@@ -126,8 +128,8 @@ function handles(s: Shape): Handle[] {
     const quiet = s.freehand ? ' quiet' : ''
     s.ring.forEach((p, i) => {
       const n = s.ring[(i + 1) % s.ring.length]
-      list.push({ look: `corner${quiet}`, title: 'Move corner', at: p, drag: (q) => ({ ...s, ring: s.ring.with(i, q) }) })
-      list.push({ look: `middle${quiet}`, title: 'Add corner', at: [(p[0] + n[0]) / 2, (p[1] + n[1]) / 2], drag: (q) => ({ ...s, ring: s.ring.toSpliced(i + 1, 0, q) }) })
+      list.push({ look: `corner${quiet}`, title: text.moveCorner, at: p, drag: (q) => ({ ...s, ring: s.ring.with(i, q) }) })
+      list.push({ look: `middle${quiet}`, title: text.addCorner, at: [(p[0] + n[0]) / 2, (p[1] + n[1]) / 2], drag: (q) => ({ ...s, ring: s.ring.toSpliced(i + 1, 0, q) }) })
     })
   }
   return list
@@ -274,12 +276,12 @@ function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') tool.value = null
 }
 
-watch(tool, (t) => {
+watch(tool, (on) => {
   if (!map) return
   stopDrawing()
-  el.value!.classList.toggle('drawing', !!t)
+  el.value!.classList.toggle('drawing', !!on)
   // Delayed so that the double-click finishing a polygon doesn't zoom.
-  if (t) map.doubleClickZoom.disable()
+  if (on) map.doubleClickZoom.disable()
   else setTimeout(() => !tool.value && map.doubleClickZoom.enable(), 400)
   render()
 })
@@ -298,6 +300,27 @@ watch(tilted, (on) => {
   map.easeTo(on ? { pitch: 60 } : { pitch: 0, bearing: 0 })
 })
 
+let controls: IControl[] = []
+/** MapLibre only reads texts when a control is added. */
+function addControls() {
+  for (const c of controls) map.removeControl(c)
+  Object.assign(map._locale, t.value.map.controls)
+  map.getCanvas().setAttribute('aria-label', t.value.map.map)
+  const navigation = new NavigationControl({ visualizePitch: true })
+  const attribution = new AttributionControl({ compact: false, customAttribution: [`${t.value.aerialPhoto} © ${PHOTO_CREDIT}`, BASE_MAP_CREDIT] })
+  // As a control it stacks above the attribution, whose HTML filter doesn't allow <details>.
+  const terrain: IControl = { onAdd: () => credit.value!, onRemove: () => {} }
+  controls = [navigation, attribution, terrain]
+  map.addControl(navigation, 'top-left')
+  map.addControl(attribution, 'bottom-right')
+  map.addControl(terrain, 'bottom-right')
+}
+watch(t, () => {
+  addControls()
+  layout = ''
+  renderHandles()
+})
+
 onMounted(() => {
   map = new MapLibre({
     container: el.value!,
@@ -311,12 +334,10 @@ onMounted(() => {
     dragRotate: { around: 'pointer' },
     rotateSpeed: 0.4,
     pitchSpeed: -0.4,
-    attributionControl: { compact: false, customAttribution: [`Aerial photo © ${PHOTO_CREDIT}`, BASE_MAP_CREDIT] },
+    attributionControl: false,
   })
-  map.addControl(new NavigationControl({ visualizePitch: true }), 'top-left')
   map.addControl(new ScaleControl())
-  // As a control it stacks above the attribution, whose HTML filter doesn't allow <details>.
-  map.addControl({ onAdd: () => credit.value!, onRemove: () => {} }, 'bottom-right')
+  addControls()
   map.on('error', (e) => {
     console.warn(e.error)
     if (!map.isStyleLoaded() && !loaded) failed.value = true
@@ -408,20 +429,20 @@ function go(r = results.value[0]) {
     <canvas ref="sky" class="sky"></canvas>
     <div ref="el" class="canvas"></div>
     <details v-show="tilted" ref="credit" class="maplibregl-ctrl credit">
-      <summary>Terrain © swisstopo, INGV, geoland.at, BVV, LGL, IGN</summary>
+      <summary>{{ t.map.terrain }} © swisstopo, INGV, geoland.at, BVV, LGL, IGN</summary>
       {{ REGIO_CREDIT }}
     </details>
     <form class="search" @submit.prevent="go()">
-      <input v-model="query" type="search" placeholder="Search place or address" aria-label="Search" @input="search" />
+      <input v-model="query" type="search" :placeholder="t.map.searchHint" :aria-label="t.map.search" @input="search" />
       <ul v-if="results.length">
         <li v-for="(r, i) in results" :key="i"><button type="button" @click="go(r)">{{ r.label }}</button></li>
       </ul>
     </form>
     <div class="views">
-      <button type="button" @click="aerial = !aerial">{{ aerial ? 'Map' : 'Aerial' }}</button>
+      <button type="button" @click="aerial = !aerial">{{ aerial ? t.map.map : t.map.aerial }}</button>
       <button type="button" :aria-pressed="tilted" @click="tilted = !tilted">{{ tilted ? '2D' : '3D' }}</button>
     </div>
-    <p v-if="failed" class="failed">The map could not be loaded. Check your connection and reload.</p>
+    <p v-if="failed" class="failed">{{ t.map.failed }}</p>
   </div>
 </template>
 

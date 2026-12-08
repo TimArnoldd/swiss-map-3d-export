@@ -1,3 +1,4 @@
+import type { ProgressLabel } from '../locales/en'
 import { fromUrl, Pool, type GeoTIFFImage } from 'geotiff'
 import { frameBounds, toWorld, type Grid } from './frame'
 import { bboxToWgs84 } from './geodesy'
@@ -87,7 +88,7 @@ async function tileUrls(collection: string, grid: Grid, gsd: number, signal: Abo
   return [...newest.values()]
 }
 
-async function loadTiles(collection: string, gsds: number[], label: string, grid: Grid, progress: Progress, signal: AbortSignal) {
+async function loadTiles(collection: string, gsds: number[], label: ProgressLabel, grid: Grid, progress: Progress, signal: AbortSignal) {
   const out = new Float32Array(grid.nx * grid.ny).fill(NaN)
   progress(label, 0, 1)
   const cell = Math.min(grid.dx, grid.dy) * 1.01
@@ -122,7 +123,7 @@ async function loadTiles(collection: string, gsds: number[], label: string, grid
 }
 
 async function fillFromRegio(grid: Grid, out: Float32Array, progress: Progress, signal: AbortSignal) {
-  progress('Terrain overview', 0, 1)
+  progress('overview', 0, 1)
   const tif = await fromUrl(REGIO, {}, signal)
   const base = await tif.getImage()
   const [ox, oy] = base.getOrigin()
@@ -150,7 +151,7 @@ export const usesFineTerrain = (cell: number) => cell < 8
 
 export async function loadTerrain(grid: Grid, progress: Progress, signal: AbortSignal) {
   const out = usesFineTerrain(Math.min(grid.dx, grid.dy))
-    ? await loadTiles('ch.swisstopo.swissalti3d', [0.5, 2], 'Terrain', grid, progress, signal)
+    ? await loadTiles('ch.swisstopo.swissalti3d', [0.5, 2], 'terrain', grid, progress, signal)
     : new Float32Array(grid.nx * grid.ny).fill(NaN)
   const regio = out.some((v) => v !== v)
   if (regio) await fillFromRegio(grid, out, progress, signal)
@@ -158,4 +159,4 @@ export async function loadTerrain(grid: Grid, progress: Progress, signal: AbortS
 }
 
 export const loadSurface = (grid: Grid, progress: Progress, signal: AbortSignal) =>
-  loadTiles('ch.swisstopo.swisssurface3d-raster', [0.5], 'Vegetation', grid, progress, signal)
+  loadTiles('ch.swisstopo.swisssurface3d-raster', [0.5], 'vegetation', grid, progress, signal)

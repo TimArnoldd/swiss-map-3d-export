@@ -7,7 +7,8 @@ Browser app: select an area of Switzerland, get a printable 3D model (3MF multic
 - Client-side only: no server, no API keys. Prefer open swisstopo data.
 - Don't trade away quality or precision.
 - Only stable package versions, no betas or other prereleases.
-- Keep the UI simple and intuitive. UI text, docs and code are in English.
+- Keep the UI simple and intuitive. Docs and code are in English.
+- UI text goes into all four files in `src/locales/` (de-CH, fr-CH, it-CH, en-US), never directly into components. Swiss spelling: no ß.
 - No copyright text on the 3D model itself. Users are told to credit the sources themselves (see `TODO.md`).
 
 ## Commands
@@ -19,13 +20,14 @@ There are no automated tests. Check changes in a real browser against live data.
 
 ## Hosting
 
-Currently 3d.share.vodka: Caddy on a server in Switzerland serves the mounted `dist/` folder, without access logs. If any of this changes, update the privacy note in `LegalDialog.vue`.
+Currently 3d.share.vodka: Caddy on a server in Switzerland serves the mounted `dist/` folder, without access logs. If any of this changes, update the privacy note in all `src/locales/` files.
 
 ## Structure
 
 - `src/App.vue`: settings and the generate/export flow
 - `src/components/`: `MapView` (area selection), `ModelPreview` (three.js), `LegalDialog` (terms, privacy, credits), `AboutDialog`
 - `src/lib/dem.ts`, `demWorker.ts`: terrain of the 3D map view, not used by exports
+- `src/lib/i18n.ts`: current language, texts and number format. The worker sends keys (`ProgressLabel`, `ErrorCode`), not texts.
 - `src/lib/credits.ts`: credit users have to add to their model
 - `licenses.ts`: Vite plugin that writes `licenses.txt`, only in builds
 - `src/lib/worker.ts`: pipeline, runs in a web worker and is called through `client.ts`

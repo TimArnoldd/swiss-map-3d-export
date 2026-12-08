@@ -40,8 +40,9 @@ Approach: no copyright text on the 3D model. The app credits its sources, and us
 - [ ] **Easier touchpad navigation on laptops**, in the map and the model preview:
   - [x] Ctrl + drag rotates, also while a drawing tool is active, and the sidebar mentions it
   - [ ] Two fingers pan, pinch zooms. Browsers don't tell touchpads and mouse wheels apart, so this needs a guess or a setting, tested on real Windows and Mac touchpads.
-- [ ] **Translation:** de-CH, fr-CH, it-CH and en-US. Defaults to the language set in the browser.
-- [ ] **About page:** replace the placeholder text in `AboutDialog.vue`, then uncomment the "About" button in `App.vue`
+- [x] **Translation:** de-CH, fr-CH, it-CH and en-US. Defaults to the language set in the browser.
+  - [x] Have the translated terms and privacy note proofread (not done by native speakers or lawyers)
+- [ ] **About page:** replace the placeholder text in `AboutDialog.vue` (in all languages, see `src/locales/`), then uncomment the "About" button in `App.vue`
 - [ ] **Easter egg** somewhere in the sky view: "proof that earth is flat", details TBD
 
 ## Sources

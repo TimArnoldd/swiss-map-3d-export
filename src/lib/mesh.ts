@@ -1,3 +1,4 @@
+import type { ErrorCode } from '../locales/en'
 import earcut from 'earcut'
 import type { Grid } from './frame'
 import { partShell, type Part } from './parts'
@@ -124,7 +125,7 @@ export function buildSolid(
         triangle(b, c, d)
       }
     }
-  if (!tri.length) throw new Error('The selected area is too small for this height detail')
+  if (!tri.length) throw new Error('tooSmall' satisfies ErrorCode)
   if (!dist) {
     const rim: number[] = []
     for (let i = 0; i < nx - 1; i++) rim.push(i)

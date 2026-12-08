@@ -1,3 +1,4 @@
+import type { ErrorCode } from '../locales/en'
 import type { Progress } from './net'
 import type { Api } from './worker'
 
@@ -22,7 +23,7 @@ worker.onmessage = ({ data }) => {
   else job.resolve(data.result)
 }
 worker.onerror = (e) => {
-  for (const job of pending.values()) job.reject(new Error(e.message || 'The calculation crashed'))
+  for (const job of pending.values()) job.reject(new Error(e.message || 'crashed' satisfies ErrorCode))
   pending.clear()
 }
 

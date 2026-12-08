@@ -9,8 +9,8 @@ import { fetchOk, pool, type Progress } from './net'
 import type { Part } from './parts'
 
 const LAYERS = {
-  buildings: { id: 'ch.swisstopo.swissbuildings3d.3d', label: 'Buildings' },
-  bridges: { id: 'ch.swisstopo.swisstlm3d.3d', label: 'Bridges' },
+  buildings: 'ch.swisstopo.swissbuildings3d.3d',
+  bridges: 'ch.swisstopo.swisstlm3d.3d',
 }
 
 type Box = [number, number, number, number]
@@ -210,8 +210,8 @@ function addFeature(t: number[], type: 'building' | 'covered bridge' | 'bridge' 
 export async function loadObjects(
   kind: keyof typeof LAYERS, grid: Grid, terrain: Float32Array, progress: Progress, signal: AbortSignal,
 ): Promise<Objects> {
-  const { id, label } = LAYERS[kind]
-  progress(label, 0, 1)
+  const id = LAYERS[kind]
+  progress(kind, 0, 1)
   const out: Objects = { solid: new Float32Array(grid.nx * grid.ny).fill(NaN), parts: [] }
   const bounds = frameBounds(grid.frame)
   const tiles = await findTiles(`https://3d.geo.admin.ch/${id}/v1/tileset.json`, bboxToWgs84(bounds), signal)
@@ -275,7 +275,7 @@ export async function loadObjects(
         addFeature(list, type, grid, terrain, out)
       }
     },
-    (d) => progress(label, d, tiles.length),
+    (d) => progress(kind, d, tiles.length),
   )
   return out
 }
