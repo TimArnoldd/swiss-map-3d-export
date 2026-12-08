@@ -1,0 +1,30 @@
+{
+  "name": "swiss-map-3d-export",
+  "private": true,
+  "license": "MIT",
+  "author": "Tim Arnold",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "vite",
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "earcut": "^3.2.4",
+    "fflate": "^0.8.4",
+    "geotiff": "^3.0.5",
+    "maplibre-gl": "^6.21.0",
+    "proj4": "^2.23.0",
+    "three": "^0.187.0",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2",
+    "vue-tsc": "^3.4.1"
+  }
+}
