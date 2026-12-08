@@ -4,10 +4,12 @@ import type { Feature, Geometry } from 'geojson'
 import { GeoJSONSource, Map as MapLibre, Marker, NavigationControl, ScaleControl, setWorkerUrl, type MapMouseEvent } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { clipRequest } from '../lib/clip'
 import { demSource } from '../lib/dem'
 import { toLv95, toWgs84 } from '../lib/geodesy'
 import { REGIO_CREDIT } from '../lib/regio'
 import { ringSquareMetres, shapeCenter, shapeRing, simplifyLine, type Shape, type Tool } from '../lib/shape'
+import { drawStars } from '../lib/stars'
 import type { XY } from '../lib/types'
 
 const shape = defineModel<Shape | null>('shape', { required: true })
@@ -21,6 +23,7 @@ const CLOSE_PX = 16
 setWorkerUrl(workerUrl)
 
 const el = useTemplateRef<HTMLDivElement>('el')
+const sky = useTemplateRef<HTMLCanvasElement>('sky')
 const credit = useTemplateRef<HTMLDetailsElement>('credit')
 const aerial = ref(true)
 const tilted = ref(false)
@@ -280,8 +283,14 @@ watch(tool, (t) => {
 })
 watch(shape, render)
 watch(aerial, () => map.setLayoutProperty('map', 'visibility', aerial.value ? 'none' : 'visible'))
+const renderSky = () => drawStars(sky.value!, map)
 watch(tilted, (on) => {
   map.setTerrain(on ? { source: 'dem' } : null)
+  if (map.terrain) {
+    // The skirts that hide gaps between tiles would hang down visibly below the edge of the map.
+    const length = map.terrain.getSkirtLength.bind(map.terrain)
+    map.terrain.getSkirtLength = (zoom) => Math.min(1500, length(zoom))
+  }
   map.setLayoutProperty('buildings', 'visibility', on ? 'visible' : 'none')
   tintBuildings()
   map.easeTo(on ? { pitch: 60 } : { pitch: 0, bearing: 0 })
@@ -291,6 +300,7 @@ onMounted(() => {
   map = new MapLibre({
     container: el.value!,
     style: STYLE,
+    transformRequest: clipRequest,
     bounds: [5.9, 45.75, 10.55, 47.85],
     maxBounds: [2.5, 43.8, 14, 49.6],
     maxPitch: 80,
@@ -315,6 +325,7 @@ onMounted(() => {
       tiles: ['https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg'],
     })
     map.addSource('dem', demSource)
+    map.setLayoutProperty('background', 'visibility', 'none')
     map.addSource('outline', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     map.addLayer({ id: 'map', type: 'raster', source: 'map', layout: { visibility: aerial.value ? 'none' : 'visible' } })
     map.addLayer({
@@ -339,6 +350,9 @@ onMounted(() => {
   })
   map.on('click', onClick)
   map.on('zoom', renderHandles)
+  map.on('move', renderSky)
+  map.on('resize', renderSky)
+  renderSky()
   el.value!.classList.toggle('drawing', !!tool.value)
   // Capturing runs before MapLibre starts to pan.
   el.value!.addEventListener('pointerdown', onPointerDown, { capture: true })
@@ -389,6 +403,7 @@ function go(r = results.value[0]) {
 
 <template>
   <div class="map">
+    <canvas ref="sky" class="sky"></canvas>
     <div ref="el" class="canvas"></div>
     <details v-show="tilted" ref="credit" class="maplibregl-ctrl credit">
       <summary>Terrain © swisstopo, INGV, geoland.at, BVV, LGL, IGN</summary>
@@ -409,7 +424,8 @@ function go(r = results.value[0]) {
 </template>
 
 <style scoped>
-.canvas { position: absolute; inset: 0; background: #cfd6da; }
+.canvas { position: absolute; inset: 0; }
+.sky { position: absolute; inset: 0; width: 100%; height: 100%; }
 .canvas.drawing :deep(.maplibregl-canvas-container) { cursor: crosshair; }
 .search { position: absolute; top: 10px; left: 50px; width: min(320px, calc(100% - 180px)); }
 .search input { width: 100%; box-shadow: 0 1px 5px #0003; border-color: transparent; height: 36px; }
