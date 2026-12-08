@@ -21,6 +21,7 @@ There are no automated tests. Check changes in a real browser against live data.
 
 - `src/App.vue`: settings and the generate/export flow
 - `src/components/`: `MapView` (area selection), `ModelPreview` (three.js)
+- `src/lib/dem.ts`, `demWorker.ts`: terrain of the 3D map view, not used by exports
 - `src/lib/worker.ts`: pipeline, runs in a web worker and is called through `client.ts`
   1. `frame.ts`: model-aligned grid and outline clipping
   2. `heights.ts`, `objects.ts`, `imagery.ts`: terrain and vegetation, buildings and bridges, colors

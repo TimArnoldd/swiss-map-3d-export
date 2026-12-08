@@ -4,7 +4,9 @@ import type { Feature, Geometry } from 'geojson'
 import { GeoJSONSource, Map as MapLibre, Marker, NavigationControl, ScaleControl, setWorkerUrl, type MapMouseEvent } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { demSource } from '../lib/dem'
 import { toLv95, toWgs84 } from '../lib/geodesy'
+import { REGIO_CREDIT } from '../lib/regio'
 import { ringSquareMetres, shapeCenter, shapeRing, simplifyLine, type Shape, type Tool } from '../lib/shape'
 import type { XY } from '../lib/types'
 
@@ -19,6 +21,7 @@ const CLOSE_PX = 16
 setWorkerUrl(workerUrl)
 
 const el = useTemplateRef<HTMLDivElement>('el')
+const credit = useTemplateRef<HTMLDetailsElement>('credit')
 const aerial = ref(true)
 const tilted = ref(false)
 const failed = ref(false)
@@ -296,6 +299,8 @@ onMounted(() => {
   })
   map.addControl(new NavigationControl({ visualizePitch: true }), 'top-left')
   map.addControl(new ScaleControl())
+  // As a control it stacks above the attribution, whose HTML filter doesn't allow <details>.
+  map.addControl({ onAdd: () => credit.value!, onRemove: () => {} }, 'bottom-right')
   map.on('error', (e) => {
     console.warn(e.error)
     if (!map.isStyleLoaded() && !loaded) failed.value = true
@@ -305,11 +310,7 @@ onMounted(() => {
       type: 'raster', tileSize: 256, maxzoom: 19,
       tiles: ['https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg'],
     })
-    map.addSource('dem', {
-      type: 'raster-dem', encoding: 'terrarium', tileSize: 512, maxzoom: 15,
-      tiles: ['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],
-      attribution: '<a href="https://mapterhorn.com/attribution" target="_blank">© Mapterhorn</a>',
-    })
+    map.addSource('dem', demSource)
     map.addSource('outline', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     map.addLayer({ id: 'map', type: 'raster', source: 'map', layout: { visibility: aerial.value ? 'none' : 'visible' } })
     map.addLayer({
@@ -385,6 +386,10 @@ function go(r = results.value[0]) {
 <template>
   <div class="map">
     <div ref="el" class="canvas"></div>
+    <details v-show="tilted" ref="credit" class="maplibregl-ctrl credit">
+      <summary>Terrain © swisstopo, INGV, geoland.at, BVV, LGL, IGN</summary>
+      {{ REGIO_CREDIT }}
+    </details>
     <form class="search" @submit.prevent="go()">
       <input v-model="query" type="search" placeholder="Search place or address" aria-label="Search" @input="search" />
       <ul v-if="results.length">
@@ -409,6 +414,9 @@ function go(r = results.value[0]) {
 .search li button:hover { background: #f1f2f4; }
 .views { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
 .views button { height: 36px; box-shadow: 0 1px 5px #0003; border-color: transparent; }
+.credit { margin: 0 !important; padding: 2px 5px; max-width: 420px; background: #ffffff80; font: 12px/20px 'Helvetica Neue', Arial, Helvetica, sans-serif; overflow-wrap: anywhere; }
+.credit[open] { background: #fff; line-height: 16px; }
+.credit summary { cursor: pointer; }
 .failed { position: absolute; inset: auto 12px 40px; padding: 8px 12px; border-radius: 7px; background: #fff; }
 
 .map :deep(.handle) { display: grid; place-items: center; width: 18px; height: 18px; border: 3px solid #d8232a; border-radius: 50%; background: #fff; cursor: pointer; touch-action: none; }

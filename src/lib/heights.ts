@@ -2,9 +2,9 @@ import { fromUrl, Pool, type GeoTIFFImage } from 'geotiff'
 import { frameBounds, toWorld, type Grid } from './frame'
 import { bboxToWgs84 } from './geodesy'
 import { fetchOk, pool, type Progress } from './net'
+import { REGIO } from './regio'
 
 const STAC = 'https://data.geo.admin.ch/api/stac/v1/collections'
-const REGIO = 'https://data.geo.admin.ch/ch.swisstopo.swissaltiregio/swissaltiregio/swissaltiregio_2056_5728.tif'
 const MAX_SAMPLES = 60_000_000
 
 let decoders: Pool | undefined

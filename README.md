@@ -31,7 +31,7 @@ npm run build    # static site in dist/, can be hosted anywhere
 | Buildings | swissBUILDINGS3D (3D tiles) | vector |
 | Bridges, cable cars | swissTLM3D (3D tiles) | vector |
 | Vegetation | swissSURFACE3D Raster minus known buildings and bridges | 0.5 m |
-| 3D map view (not in exports) | Mapterhorn elevation tiles | |
+| 3D map view (not in exports) | swissALTIRegio | 10 m |
 | Colors | SWISSIMAGE or swissTLM3D map | 0.1 m / 0.25 m |
 
 Data © swisstopo.
