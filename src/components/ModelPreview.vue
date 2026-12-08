@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, HemisphereLight, LinearFilter,
-  LinearMipmapLinearFilter, Mesh, MeshLambertMaterial, NearestFilter, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer,
+  BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, FloatType, HemisphereLight, LinearFilter,
+  LinearMipmapLinearFilter, Mesh, MeshDepthMaterial, MeshLambertMaterial, NearestFilter, PerspectiveCamera, Scene, SRGBColorSpace, Vector3,
+  WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
@@ -42,7 +43,56 @@ function draw() {
     renderer.render(scene, camera)
   })
 }
-controls.addEventListener('change', draw)
+
+const depthMesh = new Mesh(model.geometry, new MeshDepthMaterial({ side: DoubleSide }))
+const depthPixel = new WebGLRenderTarget(1, 1, { type: FloatType })
+
+/** Reads the depth from the GPU because raycasting millions of triangles is slow. */
+function pointUnder(e: PointerEvent): Vector3 | null {
+  const { left, top, width, height } = renderer.domElement.getBoundingClientRect()
+  const x = e.clientX - left
+  const y = e.clientY - top
+  depthMesh.geometry = model.geometry
+  camera.setViewOffset(width, height, x - 0.5, y - 0.5, 1, 1)
+  renderer.setRenderTarget(depthPixel)
+  renderer.render(depthMesh, camera)
+  renderer.setRenderTarget(null)
+  camera.clearViewOffset()
+  const pixel = new Float32Array(4)
+  renderer.readRenderTargetPixels(depthPixel, 0, 0, 1, 1, pixel)
+  // The material writes 1 - depth, so 0 is the background.
+  return pixel[0] > 0 ? new Vector3((x / width) * 2 - 1, 1 - (y / height) * 2, 1 - 2 * pixel[0]).unproject(camera) : null
+}
+
+/** Point the view rotates around, in the world and as seen from the camera. */
+let pivot: { world: Vector3; view: Vector3 } | null = null
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') return
+  const modifier = e.ctrlKey || e.metaKey || e.shiftKey
+  if (e.button !== (modifier ? 0 : 2)) return
+  const world = pointUnder(e)
+  pivot = world && { world, view: world.clone().applyMatrix4(camera.matrixWorldInverse) }
+})
+controls.addEventListener('change', () => {
+  if (pivot) {
+    // The controls rotate around their target, so shift everything until the pivot is back in place.
+    camera.updateMatrixWorld()
+    const shift = pivot.world.clone().sub(pivot.view.clone().applyMatrix4(camera.matrixWorld))
+    camera.position.add(shift)
+    controls.target.add(shift)
+  }
+  draw()
+})
+controls.addEventListener('end', () => {
+  if (!pivot) return
+  // Panning and zooming depend on the target, so put it back on the ground in the middle of the view.
+  const direction = camera.getWorldDirection(new Vector3())
+  const ground = (pivot.world.z - camera.position.z) / direction.z
+  const distance = Math.abs(direction.z) > 0.35 && ground > 0 ? ground : -pivot.view.z
+  controls.target.copy(camera.position).addScaledVector(direction, distance)
+  pivot = null
+})
 
 let framedSize = 0
 function frameModel() {
@@ -127,6 +177,7 @@ onBeforeUnmount(() => {
   controls.dispose()
   model.geometry.dispose()
   top.map?.dispose()
+  depthPixel.dispose()
   renderer.dispose()
 })
 </script>

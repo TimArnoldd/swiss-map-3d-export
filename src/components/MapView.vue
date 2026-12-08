@@ -191,7 +191,8 @@ function stopDrawing() {
 }
 
 function onPointerDown(e: PointerEvent) {
-  if (!tool.value || tool.value === 'polygon' || e.button || (e.target as Element).closest('.handle')) return
+  // Ctrl + drag turns the map.
+  if (!tool.value || tool.value === 'polygon' || e.button || e.ctrlKey || (e.target as Element).closest('.handle')) return
   if (pointer !== null) {
     // A second finger means zooming, not drawing.
     shape.value = before

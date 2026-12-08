@@ -247,6 +247,7 @@ const blocked = computed(() => !!progress.value || exporting.value || outdated.v
           {{ shape.kind === 'rect' ? 'Drag ✥ to move, ↻ to rotate, the corners to resize.' : shape.kind === 'circle' ? 'Drag ✥ to move, the dot to resize.' : shape.freehand ? 'Drag ✥ to move, the outline to reshape.' : 'Drag ✥ to move, the dots to reshape.' }}
         </p>
         <p v-else class="hint">Choose a shape, then draw it on the map.</p>
+        <p class="hint mouse">Rotate the view: right-click or Ctrl + drag.</p>
         <div v-if="rect" class="row three">
           <label>Width m<input type="number" min="5" step="10" :value="Math.round(rect.w)" @change="setRect('w', $event)" /></label>
           <label>Height m<input type="number" min="5" step="10" :value="Math.round(rect.h)" @change="setRect('h', $event)" /></label>

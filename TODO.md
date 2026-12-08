@@ -37,6 +37,9 @@ Approach: no copyright text on the 3D model. The app credits its sources, and us
 
 ## Features
 
+- [ ] **Easier touchpad navigation on laptops**, in the map and the model preview:
+  - [x] Ctrl + drag rotates, also while a drawing tool is active, and the sidebar mentions it
+  - [ ] Two fingers pan, pinch zooms. Browsers don't tell touchpads and mouse wheels apart, so this needs a guess or a setting, tested on real Windows and Mac touchpads.
 - [ ] **Translation:** de-CH, fr-CH, it-CH and en-US. Defaults to the language set in the browser.
 - [ ] **About page:** replace the placeholder text in `AboutDialog.vue`, then uncomment the "About" button in `App.vue`
 - [ ] **Easter egg** somewhere in the sky view: "proof that earth is flat", details TBD
