@@ -295,6 +295,10 @@ onMounted(() => {
     maxBounds: [2.5, 43.8, 14, 49.6],
     maxPitch: 80,
     boxZoom: false,
+    // Same feel as the model preview.
+    dragRotate: { around: 'pointer' },
+    rotateSpeed: 0.4,
+    pitchSpeed: -0.4,
     attributionControl: { compact: false },
   })
   map.addControl(new NavigationControl({ visualizePitch: true }), 'top-left')
